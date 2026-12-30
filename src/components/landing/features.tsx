@@ -9,7 +9,7 @@ const features = [
   },
   {
     title: "Any File Type",
-    desc: "Share text, code, notes, or files of any size. Drag, drop, done.",
+    desc: "Share text, code, notes, files of any size, or whole folders. Drag, drop, done.",
   },
   {
     title: "Retention Control",
