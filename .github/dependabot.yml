@@ -1,0 +1,11 @@
+# Workflow actions are pinned to a commit SHA. This opens a pull request when a
+# newer version is out, updating the SHA and the version comment next to it.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
