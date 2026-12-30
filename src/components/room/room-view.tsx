@@ -2,22 +2,28 @@
 
 import { RadarCanvas, type RadarHandle } from "@/components/radar/radar-canvas";
 import { useRoomContext } from "@/components/room-provider";
+import { DropPrompt } from "@/components/room/drop-prompt";
 import { ChatFeed } from "@/components/room/message-feed";
 import { Composer } from "@/components/room/share-panel";
 import { SideBoard } from "@/components/room/side-board";
+import { type Icon, PinIcon, RadarIcon, TextIcon } from "@/components/ui/icons";
+import { useDropTarget, useIgnoreStrayDrops } from "@/hooks/use-drop-target";
 import { useVisiblePeers } from "@/hooks/use-visible-peers";
+import type { FileSelection } from "@/lib/folder";
+import { recipientLabel } from "@/lib/recipients";
 import { useMessageStore } from "@/stores/message-store";
 import { useRoomStore } from "@/stores/room-store";
+import { useStagingStore } from "@/stores/staging-store";
 import { useUIStore } from "@/stores/ui-store";
 import type { ItemType, Retention } from "@/types/message";
 import { useEffect, useRef, useState } from "react";
 
 type MobileView = "radar" | "board" | "chat";
 
-const MOBILE_TABS: { k: MobileView; label: string }[] = [
-  { k: "radar", label: "◍ Radar" },
-  { k: "board", label: "📌 Board" },
-  { k: "chat", label: "💬 Chat" },
+const MOBILE_TABS: { k: MobileView; label: string; Icon: Icon }[] = [
+  { k: "radar", label: "Radar", Icon: RadarIcon },
+  { k: "board", label: "Board", Icon: PinIcon },
+  { k: "chat", label: "Chat", Icon: TextIcon },
 ];
 
 /** The room body: solar-system radar · pinned board · chat dock. All three read
@@ -27,7 +33,7 @@ export function RoomView({ onEditProfile }: { onEditProfile: () => void }) {
   const myPeerId = useRoomStore((s) => s.peerId);
   const connected = useRoomStore((s) => s.connected);
   const activeRoomId = useUIStore((s) => s.activeRoomId);
-  const { shareText, shareFile } = useRoomContext();
+  const { shareText, shareFiles } = useRoomContext();
 
   // A message can target several peers at once (empty = broadcast to everyone).
   const [selectedPeerIds, setSelectedPeerIds] = useState<string[]>([]);
@@ -73,7 +79,25 @@ export function RoomView({ onEditProfile }: { onEditProfile: () => void }) {
   };
   const handleSendFile = (files: File[], retention: Retention) => {
     const targets = selectedPeerIds.length ? selectedPeerIds : undefined;
-    for (const file of files) shareFile(file, targets, retention);
+    shareFiles(files, targets, retention);
+    radarRef.current?.playSend(targets ?? null);
+  };
+
+  useIgnoreStrayDrops();
+  const chatDrop = useDropTarget((selection) => useStagingStore.getState().add(selection));
+
+  /** Dropping on a person sends to them, anywhere else to whoever the chat sends
+   *  to. Files go out right away. Folders are staged first, so there's a chance
+   *  to see what's inside before sharing it. */
+  const handleRadarDrop = (selection: FileSelection, targetPeerId: string | null) => {
+    if (selection.folders.length > 0) {
+      if (targetPeerId) setSelectedPeerIds([targetPeerId]);
+      useStagingStore.getState().add(selection);
+      return;
+    }
+    const picked = targetPeerId ? [targetPeerId] : selectedPeerIds;
+    const targets = picked.length ? picked : undefined;
+    shareFiles(selection.files, targets, "forever");
     radarRef.current?.playSend(targets ?? null);
   };
 
@@ -94,8 +118,8 @@ export function RoomView({ onEditProfile }: { onEditProfile: () => void }) {
             className="hidden shrink-0 items-center justify-center border-r border-border font-mono text-xs text-accent transition-colors hover:bg-muted md:flex md:w-12"
             style={glass}
           >
-            <span className="rotate-180 tracking-wide [writing-mode:vertical-rl]">
-              ◍ show radar
+            <span className="flex rotate-180 items-center gap-1.5 tracking-wide [writing-mode:vertical-rl]">
+              <RadarIcon /> show radar
             </span>
           </button>
         )}
@@ -110,10 +134,7 @@ export function RoomView({ onEditProfile }: { onEditProfile: () => void }) {
             selectedPeerIds={selectedPeerIds}
             onTogglePeer={togglePeer}
             onRename={onEditProfile}
-            /* drops target the dropped-on peer; the canvas plays its own animation */
-            onSendFile={(file, targetPeerId) =>
-              shareFile(file, targetPeerId ?? undefined, "forever")
-            }
+            onDropFiles={handleRadarDrop}
           />
           <button
             type="button"
@@ -122,7 +143,7 @@ export function RoomView({ onEditProfile }: { onEditProfile: () => void }) {
             className="zr-tactile absolute left-3 top-3 z-10 hidden items-center gap-1.5 rounded-xl px-3 py-1.5 font-mono text-xs text-muted-foreground backdrop-blur md:inline-flex"
             style={glass}
           >
-            ◍ hide radar
+            <RadarIcon /> hide radar
           </button>
         </section>
 
@@ -138,7 +159,8 @@ export function RoomView({ onEditProfile }: { onEditProfile: () => void }) {
 
         {/* Chat dock */}
         <aside
-          className={`flex min-h-0 w-full shrink-0 flex-col border-l border-border backdrop-blur-md md:w-[420px] ${
+          {...chatDrop.handlers}
+          className={`relative flex min-h-0 w-full shrink-0 flex-col border-l border-border backdrop-blur-md md:w-[420px] ${
             radarOff ? "md:flex-1" : ""
           } ${view === "chat" ? "" : "max-md:hidden"}`}
           style={glass}
@@ -163,6 +185,15 @@ export function RoomView({ onEditProfile }: { onEditProfile: () => void }) {
             onSend={handleSend}
             onSendFile={handleSendFile}
           />
+          {chatDrop.isOver && (
+            <div className="pointer-events-none absolute inset-0 z-50 p-3 backdrop-blur-sm">
+              <DropPrompt active title="Drop to add them here">
+                <span className="text-sm text-muted-foreground">
+                  Sending to {recipientLabel(others, selectedPeerIds)}
+                </span>
+              </DropPrompt>
+            </div>
+          )}
         </aside>
       </div>
 
@@ -176,11 +207,11 @@ export function RoomView({ onEditProfile }: { onEditProfile: () => void }) {
             key={t.k}
             type="button"
             onClick={() => setView(t.k)}
-            className={`flex-1 font-mono text-sm ${
+            className={`flex flex-1 items-center justify-center gap-1.5 font-mono text-sm ${
               view === t.k ? "text-accent" : "text-muted-foreground"
             }`}
           >
-            {t.label}
+            <t.Icon /> {t.label}
           </button>
         ))}
       </nav>

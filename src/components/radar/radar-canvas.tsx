@@ -1,8 +1,11 @@
 "use client";
 
 import { useRoomContext } from "@/components/room-provider";
+import { useDropTarget } from "@/hooks/use-drop-target";
 import { useRadarLayout } from "@/hooks/use-radar-layout";
 import { useVisiblePeers } from "@/hooks/use-visible-peers";
+import type { FileSelection } from "@/lib/folder";
+import { recipientLabel } from "@/lib/recipients";
 import { useRoomStore } from "@/stores/room-store";
 import {
   type CSSProperties,
@@ -14,6 +17,7 @@ import {
   useState,
 } from "react";
 import { PeerNode } from "./peer-node";
+import type { DropState } from "./radar-node";
 import { RadarRings } from "./radar-rings";
 import { YouNode } from "./you-node";
 
@@ -30,8 +34,8 @@ interface RadarCanvasProps {
   selectedPeerIds: string[];
   onTogglePeer: (id: string) => void;
   onRename: () => void;
-  /** Business action only; the canvas plays its own animation. */
-  onSendFile: (file: File, targetPeerId: string | null) => void;
+  /** Files dropped on a peer, or (null) anywhere else. */
+  onDropFiles: (selection: FileSelection, targetPeerId: string | null) => void;
 }
 
 interface Packet {
@@ -45,6 +49,10 @@ interface Packet {
 
 let fxId = 0;
 
+/** Dragging files this close (px) to the middle of someone's node counts as on
+ *  them: a bit more than the node itself, so you don't have to aim. */
+const DROP_RADIUS = 64;
+
 // Deterministic starfield (no Math.random → no hydration mismatch). Only shown
 // in dark mode via the --star-display token on .zr-star.
 const STARS = Array.from({ length: 70 }, (_, i) => ({
@@ -55,7 +63,7 @@ const STARS = Array.from({ length: 70 }, (_, i) => ({
 }));
 
 export const RadarCanvas = forwardRef<RadarHandle, RadarCanvasProps>(function RadarCanvas(
-  { selectedPeerIds, onTogglePeer, onRename, onSendFile },
+  { selectedPeerIds, onTogglePeer, onRename, onDropFiles },
   ref,
 ) {
   const myName = useRoomStore((s) => s.name);
@@ -66,7 +74,33 @@ export const RadarCanvas = forwardRef<RadarHandle, RadarCanvasProps>(function Ra
   // angle (vs. CSS-rotating a wrapper) keeps labels upright and connector lines
   // + drop targets in sync for free.
   const [rotation, setRotation] = useState(0);
+  const { containerRef, size, center, points } = useRadarLayout(others, rotation);
+
+  const [ripples, setRipples] = useState<number[]>([]);
+  const [packets, setPackets] = useState<Packet[]>([]);
+
+  const nearestPeerId = (e: DragEvent) => {
+    const box = e.currentTarget.getBoundingClientRect();
+    let nearest: string | null = null;
+    let best = DROP_RADIUS;
+    for (const p of points) {
+      const distance = Math.hypot(e.clientX - box.left - p.x, e.clientY - box.top - p.y);
+      if (distance > best) continue;
+      best = distance;
+      nearest = p.peer.id;
+    }
+    return nearest;
+  };
+  const { isOver, zone: overPeerId, handlers } = useDropTarget(onDropFiles, nearestPeerId);
+  // Who would get the files if they were dropped right now (empty = everyone).
+  const dropTargets = overPeerId ? [overPeerId] : selectedPeerIds;
+  const dropStateOf = (id: string): DropState => {
+    if (!isOver) return "idle";
+    return dropTargets.length === 0 || dropTargets.includes(id) ? "receiving" : "excluded";
+  };
+
   useEffect(() => {
+    if (isOver) return; // Hold still while someone is aiming a drop.
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
     let raf = 0;
     let last = 0;
@@ -78,13 +112,7 @@ export const RadarCanvas = forwardRef<RadarHandle, RadarCanvasProps>(function Ra
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, []);
-
-  const { containerRef, size, center, points } = useRadarLayout(others, rotation);
-
-  const [ripples, setRipples] = useState<number[]>([]);
-  const [packets, setPackets] = useState<Packet[]>([]);
-  const [dragActive, setDragActive] = useState(false);
+  }, [isOver]);
 
   const playSend = useCallback(
     (target: string | string[] | null) => {
@@ -120,16 +148,6 @@ export const RadarCanvas = forwardRef<RadarHandle, RadarCanvasProps>(function Ra
 
   useImperativeHandle(ref, () => ({ playSend, playReceive }), [playSend, playReceive]);
 
-  const handleContainerDrop = (e: DragEvent) => {
-    e.preventDefault();
-    setDragActive(false);
-    const file = e.dataTransfer.files?.[0];
-    if (file) {
-      onSendFile(file, null);
-      playSend(null);
-    }
-  };
-
   // Keep in sync with MAX_DIM in use-radar-layout / radar-rings so the send
   // ripple stays a tidy dial instead of ballooning across the whole stage.
   const minDim = Math.min(size.width, size.height, 820);
@@ -137,14 +155,9 @@ export const RadarCanvas = forwardRef<RadarHandle, RadarCanvasProps>(function Ra
   return (
     <div
       ref={containerRef}
-      onDragOver={(e) => {
-        e.preventDefault();
-        setDragActive(true);
-      }}
-      onDragLeave={() => setDragActive(false)}
-      onDrop={handleContainerDrop}
+      {...handlers}
       className={`relative h-full w-full overflow-hidden transition-colors ${
-        dragActive ? "bg-signal/5" : ""
+        isOver ? "bg-signal/5" : ""
       }`}
     >
       <div aria-hidden className="pointer-events-none absolute inset-0">
@@ -199,16 +212,7 @@ export const RadarCanvas = forwardRef<RadarHandle, RadarCanvasProps>(function Ra
             />
           ))}
 
-          <YouNode
-            name={myName}
-            x={center.x}
-            y={center.y}
-            onRename={onRename}
-            onDropFile={(f) => {
-              onSendFile(f, null);
-              playSend(null);
-            }}
-          />
+          <YouNode name={myName} x={center.x} y={center.y} onRename={onRename} />
 
           {points.map((p) => (
             <PeerNode
@@ -219,18 +223,24 @@ export const RadarCanvas = forwardRef<RadarHandle, RadarCanvasProps>(function Ra
               selected={selectedPeerIds.includes(p.peer.id)}
               onSelect={() => onTogglePeer(p.peer.id)}
               onRetry={() => retryPeer(p.peer.id)}
-              onDropFile={(f) => {
-                onSendFile(f, p.peer.id);
-                playSend(p.peer.id);
-              }}
+              dropState={dropStateOf(p.peer.id)}
             />
           ))}
 
-          {others.length === 0 && (
-            <p className="pointer-events-none absolute inset-x-0 bottom-6 text-center text-xs text-muted-foreground">
-              Waiting for peers on your network…
-            </p>
-          )}
+          <p className="pointer-events-none absolute inset-x-0 bottom-4 px-4 text-center text-xs text-muted-foreground">
+            {others.length === 0 ? (
+              "Waiting for peers on your network…"
+            ) : isOver ? (
+              <span className="rounded-full bg-accent px-3 py-1.5 font-semibold text-accent-foreground">
+                Send to {recipientLabel(others, dropTargets)}
+              </span>
+            ) : (
+              <>
+                Tap people to choose who you send to.
+                <span className="max-md:hidden"> Drop files on someone to send only to them.</span>
+              </>
+            )}
+          </p>
         </>
       )}
     </div>
