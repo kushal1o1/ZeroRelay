@@ -2,6 +2,7 @@
 
 import { MarkdownRenderer } from "@/components/markdown-renderer";
 import { useRoomContext } from "@/components/room-provider";
+import { TrashIcon } from "@/components/ui/icons";
 import { copyText } from "@/lib/clipboard";
 import { hashString } from "@/lib/hash";
 import { useMarkdownPreviewStore } from "@/stores/markdown-preview-store";
@@ -85,7 +86,7 @@ export function Viewer() {
           className="absolute right-20 top-5 flex size-10 items-center justify-center rounded-xl border border-border text-base text-foreground transition-colors hover:border-destructive hover:text-destructive"
           style={{ background: "var(--panel)" }}
         >
-          🗑
+          <TrashIcon className="size-4" />
         </button>
       )}
 

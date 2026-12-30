@@ -3,6 +3,7 @@
 import { useRoomContext } from "@/components/room-provider";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
+import { LockIcon } from "@/components/ui/icons";
 import { copyText } from "@/lib/clipboard";
 import { useRoomStore } from "@/stores/room-store";
 import { useUIStore } from "@/stores/ui-store";
@@ -128,7 +129,7 @@ export function RoomSwitcher() {
                 <span className="max-w-[10rem] truncate">{room.name}</span>
                 {room.hasPassword && (
                   <span title="Password protected" aria-label="Password protected">
-                    🔒
+                    <LockIcon className="size-3" />
                   </span>
                 )}
               </button>
@@ -187,7 +188,7 @@ export function RoomSwitcher() {
           {rooms.map((room) => (
             <option key={room.id} value={room.id}>
               {room.name}
-              {room.hasPassword ? " 🔒" : ""}
+              {room.hasPassword ? " (locked)" : ""}
             </option>
           ))}
         </select>
