@@ -103,7 +103,6 @@ export default function LandingPage() {
         </div>
       </section>
 
-
       <section className="border-t border-border bg-muted/30 px-4 py-12 text-center md:py-20">
         <h2 className="text-2xl font-semibold md:text-3xl">Open Source</h2>
         <p className="mx-auto mt-3 max-w-md text-muted-foreground">
