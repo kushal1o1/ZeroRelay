@@ -24,6 +24,9 @@ import type {
 import { useCallback, useEffect, useRef } from "react";
 import { type LobbyPeer, NEARBY_ROOM_ID, type ServerMessage } from "../../shared/types";
 
+/** Pause between "Download all" saves: browsers may drop rapid-fire ones. */
+const SAVE_GAP_MS = 300;
+
 /**
  * The app's single connection to the network: signaling, the peer mesh, lobby
  * links and file transfers, exposed as plain actions for the UI.
@@ -163,32 +166,34 @@ export function useRoom() {
     [dispatchShare],
   );
 
-  const shareFile = useCallback(
-    (file: File, targetPeerId?: string | string[], retention: Retention = "forever") => {
-      const item = newItem({
-        type: "file",
-        retention,
-        fileName: file.name,
-        fileSize: file.size,
-        mime: file.type,
-      });
-      if (retention !== "session") void requestPersistence();
-      transfers.offer(
-        item.id,
-        file,
-        item.roomId,
-        targetPeerId ? recipientsFor(targetPeerId) : null,
-      );
-      dispatchShare(item, targetPeerId);
-    },
-    [dispatchShare, transfers],
-  );
-
+  /** Share files with the given peers (default: everyone). Several files sent
+   *  at once stay separate items, tied together by a group id. */
   const shareFiles = useCallback(
     (files: File[], targetPeerId?: string | string[], retention: Retention = "forever") => {
-      for (const file of files) shareFile(file, targetPeerId, retention);
+      if (retention !== "session") void requestPersistence();
+      const groupId = files.length > 1 ? generateId() : undefined;
+      const now = Date.now();
+      files.forEach((file, i) => {
+        const item = newItem({
+          type: "file",
+          retention,
+          fileName: file.name,
+          fileSize: file.size,
+          mime: file.type,
+          groupId,
+          // Feeds sort by time: distinct values keep the files in order.
+          timestamp: now + i,
+        });
+        transfers.offer(
+          item.id,
+          file,
+          item.roomId,
+          targetPeerId ? recipientsFor(targetPeerId) : null,
+        );
+        dispatchShare(item, targetPeerId);
+      });
     },
-    [shareFile],
+    [dispatchShare, transfers],
   );
 
   /** Download (or preview) a shared file. Progress lives in the transfer store. */
@@ -227,6 +232,37 @@ export function useRoom() {
 
   const cancelTransfer = useCallback((id: string) => transfers.cancel(id), [transfers]);
 
+  /** Download a file group one file at a time, skipping files we already have.
+   *  A file that fails doesn't stop the rest; its card offers a retry. */
+  const downloadAll = useCallback(
+    async (groupKey: string, items: SharedItem[]) => {
+      const ts = useTransferStore.getState;
+      if (ts().batches[groupKey]) return;
+      const runId = generateId();
+      ts().setBatch(groupKey, runId);
+      for (const item of items) {
+        if (ts().batches[groupKey] !== runId) return;
+        if (ts().saved[item.id] || ts().unavailable[item.id]) continue;
+        await requestFile(item);
+        await new Promise((r) => setTimeout(r, SAVE_GAP_MS));
+      }
+      if (ts().batches[groupKey] === runId) ts().setBatch(groupKey, null);
+    },
+    [requestFile],
+  );
+
+  const stopDownloadAll = useCallback(
+    (groupKey: string, items: SharedItem[]) => {
+      const ts = useTransferStore.getState();
+      ts.setBatch(groupKey, null);
+      for (const item of items) {
+        const t = latestReceive(ts.transfers, item.id);
+        if (t && isRunning(t)) transfers.cancel(t.id);
+      }
+    },
+    [transfers],
+  );
+
   const updateAvatar = useCallback(
     (dataUrl: string) => {
       useAvatarStore.getState().setAvatar(peerId, dataUrl);
@@ -255,9 +291,10 @@ export function useRoom() {
     rename,
     setVisibility,
     shareText,
-    shareFile,
     shareFiles,
     requestFile,
+    downloadAll,
+    stopDownloadAll,
     cancelTransfer,
     updateAvatar,
     invite,

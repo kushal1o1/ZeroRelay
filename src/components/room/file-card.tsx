@@ -1,9 +1,10 @@
 "use client";
 
 import { useRoomContext } from "@/components/room-provider";
+import { FileIcon, TrashIcon } from "@/components/ui/icons";
+import { useOwnerOnline } from "@/hooks/use-owner-online";
 import { formatSize } from "@/lib/format";
 import { isMarkdownFileName } from "@/lib/markdown";
-import { useLobbyStore } from "@/stores/lobby-store";
 import { useMessageStore } from "@/stores/message-store";
 import { useRoomStore } from "@/stores/room-store";
 import { type Transfer, isRunning, latestReceive, useTransferStore } from "@/stores/transfer-store";
@@ -45,7 +46,9 @@ export function FileCard({ item }: { item: SharedItem }) {
   return (
     <div className="zr-filecard">
       <div className="flex items-center gap-2.5">
-        <div className="zr-fc-ico">📄</div>
+        <div className="zr-fc-ico">
+          <FileIcon className="size-4" />
+        </div>
         <div className="min-w-0 flex-1">
           <div className="truncate text-sm font-medium text-foreground">{item.fileName}</div>
           <div className="text-[11px] text-muted-foreground">{formatSize(item.fileSize || 0)}</div>
@@ -58,7 +61,7 @@ export function FileCard({ item }: { item: SharedItem }) {
             onClick={() => useMessageStore.getState().removeItem(item.id)}
             className="shrink-0 self-start rounded px-1 text-sm text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
           >
-            🗑
+            <TrashIcon />
           </button>
         )}
       </div>
@@ -109,9 +112,7 @@ function ReceiveActions({ item }: { item: SharedItem }) {
   const t = useTransferStore((s) => latestReceive(s.transfers, item.id));
   const saved = useTransferStore((s) => Boolean(s.saved[item.id]));
   const unavailable = useTransferStore((s) => s.unavailable[item.id]);
-  const inRoom = useRoomStore((s) => s.peers.some((p) => p.id === item.peerId));
-  const linked = useLobbyStore((s) => s.links[item.peerId]?.status === "linked");
-  const ownerHere = inRoom || linked;
+  const ownerOnline = useOwnerOnline(item.peerId);
   const markdown = isMarkdownFileName(item.fileName);
 
   const previewBtn = markdown && !isRunning(t) && (
@@ -153,7 +154,7 @@ function ReceiveActions({ item }: { item: SharedItem }) {
     return <div className="mt-2 text-[10px] text-muted-foreground">Unavailable: {unavailable}</div>;
   }
 
-  if (!ownerHere && item.peerId) {
+  if (!ownerOnline && item.peerId) {
     return (
       <div className="mt-2 text-[10px] text-muted-foreground">
         {item.peerName} is offline. Ask them to share it again.

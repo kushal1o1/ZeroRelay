@@ -24,12 +24,16 @@ interface TransferState {
   saved: Record<string, Blob>;
   /** Items whose owner no longer has the file (reason shown on the card). */
   unavailable: Record<string, string>;
+  /** Running "Download all"s: file group key → id of that run. */
+  batches: Record<string, string>;
 
   upsert: (t: Transfer) => void;
   patch: (id: string, patch: Partial<Transfer>) => void;
   remove: (id: string) => void;
   setSaved: (itemId: string, blob: Blob) => void;
   setUnavailable: (itemId: string, reason: string) => void;
+  /** Start (or with null, end) a "Download all" run. */
+  setBatch: (groupKey: string, runId: string | null) => void;
   /** Forget finished downloads (their temp files are being deleted). */
   clearSaved: () => void;
   clear: () => void;
@@ -39,6 +43,7 @@ export const useTransferStore = create<TransferState>((set) => ({
   transfers: {},
   saved: {},
   unavailable: {},
+  batches: {},
 
   upsert: (t) => set((s) => ({ transfers: { ...s.transfers, [t.id]: t } })),
   patch: (id, patch) =>
@@ -56,8 +61,13 @@ export const useTransferStore = create<TransferState>((set) => ({
   setSaved: (itemId, blob) => set((s) => ({ saved: { ...s.saved, [itemId]: blob } })),
   setUnavailable: (itemId, reason) =>
     set((s) => ({ unavailable: { ...s.unavailable, [itemId]: reason } })),
+  setBatch: (groupKey, runId) =>
+    set((s) => {
+      const { [groupKey]: _, ...rest } = s.batches;
+      return { batches: runId ? { ...rest, [groupKey]: runId } : rest };
+    }),
   clearSaved: () => set({ saved: {} }),
-  clear: () => set({ transfers: {}, saved: {}, unavailable: {} }),
+  clear: () => set({ transfers: {}, saved: {}, unavailable: {}, batches: {} }),
 }));
 
 /** The latest receive (download or preview) for an item, if any. */
