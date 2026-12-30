@@ -4,6 +4,7 @@ import { useRoomContext } from "@/components/room-provider";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
+import { GlobeIcon } from "@/components/ui/icons";
 import { Input } from "@/components/ui/input";
 import { fetchLobby } from "@/lib/lobby";
 import { type WorldLink, useLobbyStore } from "@/stores/lobby-store";
@@ -29,7 +30,7 @@ export function LobbyButton() {
       aria-label="People on other networks"
       className="relative flex shrink-0 items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:border-accent/50 hover:text-foreground"
     >
-      <span aria-hidden>🌐</span>
+      <GlobeIcon />
       <span className="hidden sm:inline">Everyone</span>
       {linked > 0 && <b className="text-accent">{linked}</b>}
       {pending && (

@@ -45,6 +45,11 @@ graph TD
 | `src/lib/peer-mesh.ts` | `PeerMesh`: every WebRTC link of this device. Offers, glare, ICE restart, redials, wait-for-open, extra channels |
 | `src/lib/peer-protocol.ts` | Runtime validation of every message another peer sends |
 | `src/lib/transfer/` | File transfer: `manager` (requests, authorization, state), `stream` (binary send/receive with flow control), `sinks` (disk or memory), `save` |
+| `src/lib/folder.ts` | Reads dropped or picked files and folders; decides which hidden items to skip, spots private keys |
+| `src/lib/zip.ts` | Dependency-free ZIP writer (no compression, ZIP64) |
+| `src/lib/file-groups.ts` | Collapses files sent together into one feed entry |
+| `src/stores/staging-store.ts` | Files and folders waiting in the composer; zips folders |
+| `src/hooks/use-drop-target.ts` | Drop handling shared by the chat and the radar |
 | `src/lib/avatar.ts` | Shrinks a picked image to a 128px avatar |
 | `src/lib/storage.ts` | Storage usage report and persistent-storage requests |
 | `workers/signaling/src/origin.ts` | Which websites may use the worker from a browser |
@@ -263,6 +268,26 @@ sequenceDiagram
 - **Integrity**: the receiver checks the exact byte count against the shared size; the data channel itself is reliable and ordered.
 - If the owner reloaded or left, the card says the file is unavailable instead of hanging.
 
+### Picking and dropping files
+
+```
+drop or file picker -> folder.ts (FileSelection: files + folders)
+  -> staging-store: files are ready at once, folders are listed and zipped
+  -> composer shows the staged list -> send -> shareFiles()
+```
+
+- **Staging sits on top of the composer's mode** instead of replacing it, so sending or cancelling returns to the previous mode with unsent text intact.
+- **One drop target per area** (the chat, the radar). On the radar, being close to a person counts as being on them, and the nearest one wins. Both `dragenter` and `dragover` must be accepted, or a quick drop can be rejected. File drops outside every target are ignored, because the browser would otherwise open the file and leave the app.
+- **Radar drops** go to the person dropped on, otherwise to whoever the chat sends to. Files go right away. Folders are staged first, so their contents can be reviewed.
+- **Folders become one ZIP file**, so everything about file transfer works unchanged, on any browser. The ZIP is a Blob of small headers plus references to the original files: contents are read once for checksums, never copied or compressed. Empty subfolders and OS junk (`.DS_Store` etc.) are left out.
+- **Hidden items** are dotfiles and tool folders (`node_modules`, `venv`, `__pycache__`). Common project files like `.gitignore` and `.github` are sent by default, the rest are skipped. The composer always says what was skipped and lets you choose per name. It also warns about files that look like private keys.
+
+### File groups
+
+Files sent together are ordinary, separate items that share a `groupId`. Transfers, permissions and storage don't know about groups; only the feed does. Clients that don't know `groupId` ignore it and show separate cards.
+
+"Download all" fetches one file at a time and skips files already downloaded. A failed file doesn't stop the rest. Each file is saved on its own, so a browser may ask once to allow multiple downloads; anything it blocks can still be saved from the file's own button.
+
 ## Storage (per peer)
 
 | Storage | Content |
@@ -310,5 +335,6 @@ sequenceDiagram
 - **Signaling is not on the data path**: direct links outlive signaling outages.
 - **Lower peer id wins glare**: deterministic tie-break for simultaneous offers.
 - **One channel per transfer, acks after writes**: files can't block chat, and memory stays flat however big the file.
+- **Groups are a label, not a container**: files sent together stay independent items, so one can fail, be retried or be deleted without touching the others.
 - **Peers are untrusted**: every peer message is validated, and who-sent-what comes from the link, not the payload.
 - **No server storage of content**: messages, files and avatars only ever exist on peers.

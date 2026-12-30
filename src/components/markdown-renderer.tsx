@@ -1,5 +1,6 @@
 "use client";
 
+import { ImageIcon } from "@/components/ui/icons";
 import { type ComponentProps, useState } from "react";
 import Markdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -25,7 +26,7 @@ function GatedImage({ src, alt }: ComponentProps<"img">) {
       className="my-1 inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1 text-xs text-muted-foreground hover:bg-muted"
       title={src}
     >
-      🖼 {alt || "image"}
+      <ImageIcon /> {alt || "image"}
       <span className="opacity-70">· load from {host || src}</span>
     </button>
   );

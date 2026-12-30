@@ -1,8 +1,11 @@
 "use client";
 
 import { Avatar } from "@/components/ui/avatar";
-import { useDropTarget } from "@/hooks/use-drop-target";
+import { CheckIcon } from "@/components/ui/icons";
 import type { MouseEvent } from "react";
+
+/** While files are dragged over the radar: would this person get them? */
+export type DropState = "idle" | "receiving" | "excluded";
 
 interface RadarNodeProps {
   name: string;
@@ -14,15 +17,11 @@ interface RadarNodeProps {
   pulse?: boolean;
   size?: "md" | "lg";
   onClick?: () => void;
-  onDropFile?: (file: File) => void;
+  dropState?: DropState;
 }
-
-const noop = () => {};
 
 /**
  * Base radar node: an absolutely-positioned avatar + label centered on (x, y).
- * Shared by YouNode (center, broadcast target) and PeerNode (orbit, direct
- * target) so drop/hover/selection behaviour lives in one place.
  */
 export function RadarNode({
   name,
@@ -34,16 +33,10 @@ export function RadarNode({
   pulse = false,
   size = "md",
   onClick,
-  onDropFile,
+  dropState = "idle",
 }: RadarNodeProps) {
-  const { isOver, handlers } = useDropTarget(onDropFile ?? noop);
-  const dropProps = onDropFile ? handlers : {};
-
-  const ringClass = isOver
-    ? "ring-signal scale-125"
-    : selected
-      ? "ring-accent scale-110"
-      : "ring-white/20";
+  const highlighted = selected || dropState === "receiving";
+  const ringClass = highlighted ? "ring-accent scale-110" : "ring-white/20";
 
   return (
     <button
@@ -52,9 +45,10 @@ export function RadarNode({
         e.stopPropagation();
         onClick?.();
       }}
-      {...dropProps}
       style={{ left: x, top: y }}
-      className="zr-node-in absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1.5 outline-none focus-visible:opacity-80"
+      className={`zr-node-in absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1.5 outline-none transition-opacity focus-visible:opacity-80 ${
+        dropState === "excluded" ? "opacity-30" : ""
+      }`}
     >
       <span className="relative inline-flex items-center justify-center">
         {pulse && <span aria-hidden className="zr-pulse absolute inset-0 rounded-full bg-signal" />}
@@ -63,6 +57,17 @@ export function RadarNode({
         >
           <Avatar name={name} peerId={peerId} size={size === "lg" ? "lg" : "md"} />
         </span>
+        {dropState === "receiving" ? (
+          <span className="absolute -top-5 rounded-full border border-background bg-accent px-2 py-0.5 text-[10px] font-semibold text-accent-foreground">
+            Send
+          </span>
+        ) : (
+          selected && (
+            <span className="absolute -bottom-1.5 -right-1.5 grid size-5 place-items-center rounded-full border-2 border-background bg-accent text-accent-foreground">
+              <CheckIcon className="size-2.5" />
+            </span>
+          )
+        )}
       </span>
       <span className="flex flex-col items-center leading-tight">
         <span

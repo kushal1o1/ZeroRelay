@@ -32,6 +32,7 @@ function parseItem(v: unknown): SharedItem | null {
     optStr(v.content, MAX_TEXT_CHARS) &&
     optStr(v.fileName, NAME_MAX) &&
     optStr(v.mime, NAME_MAX) &&
+    (v.groupId === undefined || isId(v.groupId)) &&
     (v.fileSize === undefined || isSize(v.fileSize));
   if (!ok) return null;
   return {
@@ -46,6 +47,7 @@ function parseItem(v: unknown): SharedItem | null {
     fileName: v.fileName as string | undefined,
     fileSize: v.fileSize as number | undefined,
     mime: v.mime as string | undefined,
+    groupId: v.groupId as string | undefined,
   };
 }
 

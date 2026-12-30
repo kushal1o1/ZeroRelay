@@ -1,7 +1,18 @@
 "use client";
 
+import { StagedFiles } from "@/components/room/staged-files";
+import {
+  CodeIcon,
+  FileIcon,
+  type Icon,
+  MarkdownIcon,
+  NoteIcon,
+  TextIcon,
+} from "@/components/ui/icons";
 import { formatSize } from "@/lib/format";
+import { recipientLabel } from "@/lib/recipients";
 import { usePwaStore } from "@/stores/pwa-store";
+import { useStagingStore } from "@/stores/staging-store";
 import { type ItemType, MAX_TEXT_CHARS, RETENTION_LABELS, type Retention } from "@/types/message";
 import { useEffect, useRef, useState } from "react";
 
@@ -15,12 +26,12 @@ interface ComposerProps {
   onSendFile: (files: File[], retention: Retention) => void;
 }
 
-const TYPES: { k: ItemType; label: string }[] = [
-  { k: "text", label: "💬 Text" },
-  { k: "note", label: "🗒️ Note" },
-  { k: "code", label: "⌨️ Code" },
-  { k: "markdown", label: "M↓ Markdown" },
-  { k: "file", label: "📄 File" },
+const TYPES: { k: ItemType; label: string; Icon: Icon }[] = [
+  { k: "text", label: "Text", Icon: TextIcon },
+  { k: "note", label: "Note", Icon: NoteIcon },
+  { k: "code", label: "Code", Icon: CodeIcon },
+  { k: "markdown", label: "Markdown", Icon: MarkdownIcon },
+  { k: "file", label: "File / Folder", Icon: FileIcon },
 ];
 const RETENTIONS: Retention[] = ["session", "5min", "1h", "1d", "forever"];
 
@@ -43,23 +54,16 @@ export function Composer({
   const [text, setText] = useState("");
   const [type, setType] = useState<ItemType>("text");
   const [retention, setRetention] = useState<Retention>("session");
-  const [staged, setStaged] = useState<File[]>([]);
-  const [isDragOver, setIsDragOver] = useState(false);
+  // Staged files open on top of the current type, so sending or cancelling them
+  // falls back to it with any unsent text untouched.
+  const stagedCount = useStagingStore((s) => s.entries.length);
+  const stagingOpen = useStagingStore((s) => s.open);
+  const fileMode = type === "file" || stagingOpen;
   const [pickerOpen, setPickerOpen] = useState(false);
-  const fileRef = useRef<HTMLInputElement>(null);
   const pickerRef = useRef<HTMLDivElement>(null);
 
   // 0 selected = broadcast to everyone; 1 = that person; many = direct to each.
-  const targetNames = peers.filter((p) => selectedPeerIds.includes(p.id)).map((p) => p.name);
-  const targetShort =
-    targetNames.length === 0
-      ? peers.length > 0
-        ? `Everyone · ${peers.length}`
-        : "Everyone"
-      : targetNames.length === 1
-        ? targetNames[0]
-        : `${targetNames.length} people`;
-  const targetLabel = targetShort;
+  const targetLabel = recipientLabel(peers, selectedPeerIds);
 
   // Something was shared into the app from another app: stage it here so the
   // user picks who gets it, then sends as usual.
@@ -67,9 +71,9 @@ export function Composer({
   useEffect(() => {
     if (!incoming) return;
     if (incoming.files.length > 0) {
-      setType("file");
-      setStaged(incoming.files);
+      useStagingStore.getState().add({ files: incoming.files, folders: [] });
     } else {
+      useStagingStore.getState().setOpen(false);
       setType("text");
       setText(incoming.text);
     }
@@ -106,9 +110,9 @@ export function Composer({
     onSendFile([new File([text], name, { type: "text/plain" })], retention);
     setText("");
   };
-  const confirmFile = () => {
-    if (staged.length) onSendFile(staged, retention);
-    setStaged([]);
+  const pickType = (next: ItemType) => {
+    setType(next);
+    useStagingStore.getState().setOpen(false);
   };
 
   return (
@@ -175,10 +179,11 @@ export function Composer({
           <button
             key={t.k}
             type="button"
-            onClick={() => setType(t.k)}
-            className={`zr-sa-btn ${type === t.k ? "zr-sa-active" : ""}`}
+            onClick={() => pickType(t.k)}
+            className={`zr-sa-btn ${(fileMode ? "file" : type) === t.k ? "zr-sa-active" : ""}`}
           >
-            {t.label}
+            <t.Icon /> {t.label}
+            {t.k === "file" && stagedCount > 0 && ` · ${stagedCount}`}
           </button>
         ))}
       </div>
@@ -197,73 +202,8 @@ export function Composer({
         ))}
       </div>
 
-      {type === "file" ? (
-        staged.length > 0 ? (
-          <div className="rounded-xl border border-border p-3">
-            <div className="mb-2 max-h-32 space-y-1 overflow-y-auto">
-              {staged.map((f) => (
-                <div
-                  key={f.name + f.size}
-                  className="flex items-center justify-between gap-2 text-sm"
-                >
-                  <span className="truncate text-accent">{f.name}</span>
-                  <span className="shrink-0 text-[11px] text-muted-foreground">
-                    {formatSize(f.size)}
-                  </span>
-                </div>
-              ))}
-            </div>
-            <div className="mt-2 flex gap-2">
-              <button
-                type="button"
-                onClick={confirmFile}
-                className="flex-1 rounded-lg bg-accent px-3 py-1.5 text-sm font-semibold text-accent-foreground"
-              >
-                Send {staged.length} file{staged.length > 1 ? "s" : ""} to {targetShort}
-              </button>
-              <button
-                type="button"
-                onClick={() => setStaged([])}
-                className="rounded-lg px-3 py-1.5 text-sm text-muted-foreground"
-              >
-                Cancel
-              </button>
-            </div>
-          </div>
-        ) : (
-          <button
-            type="button"
-            onDragOver={(e) => {
-              e.preventDefault();
-              setIsDragOver(true);
-            }}
-            onDragLeave={() => setIsDragOver(false)}
-            onDrop={(e) => {
-              e.preventDefault();
-              setIsDragOver(false);
-              const files = Array.from(e.dataTransfer.files);
-              if (files.length) setStaged(files);
-            }}
-            onClick={() => fileRef.current?.click()}
-            className={`flex w-full cursor-pointer flex-col items-center rounded-xl border-2 border-dashed p-5 text-sm text-muted-foreground transition-colors ${
-              isDragOver ? "border-accent bg-accent/5" : "border-border hover:border-accent/50"
-            }`}
-          >
-            <span>Drop files here or click to browse</span>
-            <span className="mt-1 text-[10px] text-muted-foreground">Multiple files accepted</span>
-            <input
-              ref={fileRef}
-              type="file"
-              multiple
-              className="hidden"
-              onChange={(e) => {
-                const files = Array.from(e.target.files || []);
-                if (files.length) setStaged(files);
-                e.target.value = "";
-              }}
-            />
-          </button>
-        )
+      {fileMode ? (
+        <StagedFiles targetLabel={targetLabel} onSend={(files) => onSendFile(files, retention)} />
       ) : (
         <div
           className={`zr-input-row ${
@@ -299,7 +239,7 @@ export function Composer({
         </div>
       )}
 
-      {tooLong && type !== "file" && (
+      {tooLong && !fileMode && (
         <div className="mt-2 flex items-center justify-between gap-2 rounded-lg bg-muted px-3 py-2 text-[11px] text-foreground">
           <span>
             Too long for a message ({formatSize(text.length)}, max {formatSize(MAX_TEXT_CHARS)}).
@@ -314,9 +254,11 @@ export function Composer({
         </div>
       )}
 
-      <div className="mt-1.5 text-center text-[10px] text-muted-foreground">
-        Enter to send · Shift+Enter for newline
-      </div>
+      {!fileMode && (
+        <div className="mt-1.5 text-center text-[10px] text-muted-foreground">
+          Enter to send · Shift+Enter for newline
+        </div>
+      )}
     </div>
   );
 }

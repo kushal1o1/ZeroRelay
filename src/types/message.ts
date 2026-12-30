@@ -33,6 +33,8 @@ export interface SharedItem {
   fileName?: string;
   fileSize?: number;
   mime?: string;
+  /** Set on files that were sent together; they show as one card. */
+  groupId?: string;
   timestamp: number;
 }
 

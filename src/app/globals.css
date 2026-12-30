@@ -107,6 +107,14 @@ body {
 /* ══════════════════════════════════════════════════════════════
    Radar / constellation animations (transforms + opacity only)
    ══════════════════════════════════════════════════════════════ */
+@keyframes zr-drop-lift {
+  from {
+    transform: translateY(4px) scale(0.9);
+  }
+  to {
+    transform: translateY(-4px) scale(1);
+  }
+}
 @keyframes zr-pulse {
   0%,
   100% {
@@ -198,6 +206,9 @@ body {
 .zr-ripple {
   animation: zr-ripple 0.9s ease-out forwards;
 }
+.zr-drop-lift {
+  animation: zr-drop-lift 0.2s ease-out forwards;
+}
 .zr-node-in {
   animation: zr-node-in 0.35s ease-out;
 }
@@ -213,6 +224,7 @@ body {
   .zr-sweep,
   .zr-ripple,
   .zr-node-in,
+  .zr-drop-lift,
   .zr-packet,
   .zr-ping {
     animation: none;
@@ -554,6 +566,19 @@ body {
   border: 1px solid var(--color-border);
   background: var(--panel-2);
 }
+.zr-filegroup {
+  min-width: 240px;
+  border-radius: 15px;
+  border: 1px solid var(--color-border);
+  background: var(--panel-2);
+  overflow: hidden;
+}
+/* Inside a group, file cards become plain rows. */
+.zr-filegroup .zr-filecard {
+  border-width: 1px 0 0;
+  border-radius: 0;
+  background: transparent;
+}
 .zr-fc-ico {
   width: 34px;
   height: 34px;
@@ -581,6 +606,9 @@ body {
    ══════════════════════════════════════════════════════════════ */
 .zr-sa-btn,
 .zr-rt-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   font-family: var(--font-mono);
   font-size: 11px;
   color: var(--color-muted-foreground);
@@ -763,6 +791,10 @@ body {
    Side board (Notes / Code / Files) tabs
    ══════════════════════════════════════════════════════════════ */
 .zr-sb-tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
   flex: 1;
   padding: 12px 6px;
   background: transparent;

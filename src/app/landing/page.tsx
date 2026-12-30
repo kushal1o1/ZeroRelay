@@ -2,6 +2,7 @@
 
 import { Features } from "@/components/landing/features";
 import { HeroVisual } from "@/components/landing/hero-visual";
+import { Releases } from "@/components/landing/releases";
 import { Logo } from "@/components/ui/logo";
 import Link from "next/link";
 
@@ -116,6 +117,13 @@ export default function LandingPage() {
           <GitHubIcon />
           Star on GitHub
         </a>
+      </section>
+
+      <section className="border-t border-border px-4 py-12 md:py-20">
+        <h2 className="text-center text-2xl font-semibold md:text-3xl">What's New</h2>
+        <div className="mx-auto mt-10 max-w-2xl">
+          <Releases />
+        </div>
       </section>
 
       <section className="border-t border-border px-4 py-16 text-center md:py-24">

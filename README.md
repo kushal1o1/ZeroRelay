@@ -18,10 +18,27 @@
 | **Private rooms** | Create a room, share its code; optional password, only the creator can delete it, auto-expires after 24 h empty |
 | **P2P Mesh** | Peers connect directly to each other over WebRTC. Big rooms link on demand, and links keep working through signaling outages |
 | **Share Any Type** | Chat, code (monospace), notes (italic), Markdown, or files of any size |
+| **Drop anything, anywhere** | Drop files or whole folders on the chat in any mode, or on a person in the radar. Your unsent text stays put. Folders are sent as a ZIP, and hidden items like `.git`, `.env` or `node_modules` are left out unless you tick them |
+| **File groups** | Files sent together arrive as one card: download them all, or pick one by one |
 | **Phone-friendly transfers** | Big files stream straight to disk instead of RAM, with progress on both sides, speed, cancel, and clear errors (no space, sender offline, file gone) |
 | **Retention Model** | Per-item: session, 5min, 1h, 1d, or forever. See and manage what's stored on your device from your profile |
 | **Zero Backend DB** | IndexedDB on each peer for persistence - nothing stored on the server |
 | **Installable app** | Install it on your phone or desktop like a native app. On Android, share photos and files into ZeroRelay straight from the share sheet |
+
+---
+
+## Using the radar
+
+Everyone you can send to orbits around you.
+
+| Do this | What happens |
+|---|---|
+| **Tap people** | Picks who receives your messages and files. Tap again to unpick. Nobody picked means everyone |
+| **Drop files on or near a person** | Sends only to them, right away |
+| **Drop files anywhere else on the radar** | Sends to the people you picked, or everyone |
+| **Drop a folder** | Waits in the chat first, so you can check it before sending |
+
+While you drag, the radar holds still and everyone who would receive the files is marked "Send".
 
 ---
 

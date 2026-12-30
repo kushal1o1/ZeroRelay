@@ -2,6 +2,7 @@
 
 import { FileCard } from "@/components/room/file-card";
 import { CodeCard, MarkdownCard } from "@/components/room/message-feed";
+import { CodeIcon, FileIcon, type Icon, MarkdownIcon, PinIcon } from "@/components/ui/icons";
 import { useStorage } from "@/hooks/use-storage";
 import { hashString } from "@/lib/hash";
 import { isMarkdownFileName } from "@/lib/markdown";
@@ -12,11 +13,11 @@ import { type RefObject, useCallback, useEffect, useRef, useState } from "react"
 
 type BoardTab = "note" | "code" | "file" | "markdown";
 
-const TABS: { k: BoardTab; label: string }[] = [
-  { k: "note", label: "📌 Notes" },
-  { k: "code", label: "⌨ Code" },
-  { k: "file", label: "📄 Files" },
-  { k: "markdown", label: "M↓ MD" },
+const TABS: { k: BoardTab; label: string; Icon: Icon }[] = [
+  { k: "note", label: "Notes", Icon: PinIcon },
+  { k: "code", label: "Code", Icon: CodeIcon },
+  { k: "file", label: "Files", Icon: FileIcon },
+  { k: "markdown", label: "MD", Icon: MarkdownIcon },
 ];
 
 const NOTE_COLORS = ["", "zr-note-pink", "zr-note-green", "zr-note-blue"];
@@ -202,7 +203,7 @@ export function SideBoard() {
             onClick={() => setTab(t.k)}
             className={`zr-sb-tab ${tab === t.k ? "zr-sb-tab-active" : ""}`}
           >
-            {t.label}
+            <t.Icon /> {t.label}
           </button>
         ))}
       </div>
