@@ -3,6 +3,8 @@
 import { Features } from "@/components/landing/features";
 import { HeroVisual } from "@/components/landing/hero-visual";
 import { Releases } from "@/components/landing/releases";
+import { CatControls } from "@/components/pet/cat-controls";
+import { InteractiveCat } from "@/components/pet/interactive-cat";
 import { Logo } from "@/components/ui/logo";
 import Link from "next/link";
 
@@ -18,7 +20,7 @@ function GitHubIcon() {
 export default function LandingPage() {
   return (
     <div className="flex min-h-screen flex-col bg-background">
-      <header className="flex items-center justify-between border-b border-border px-4 py-3 md:px-8">
+      <header className="relative z-40 flex items-center justify-between border-b border-border px-4 py-3 md:px-8">
         <Logo size="lg" />
         <div className="flex items-center gap-3">
           <a
@@ -30,6 +32,7 @@ export default function LandingPage() {
             <GitHubIcon />
             Star on GitHub
           </a>
+          <CatControls />
         </div>
       </header>
 
@@ -156,6 +159,7 @@ export default function LandingPage() {
           MIT License
         </a>
       </footer>
+      <InteractiveCat />
     </div>
   );
 }

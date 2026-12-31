@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 200" width="240" height="200" role="img" aria-label="ZeroRelay Cat (White Cat (Dark Mode)) — Eating">
+  <title>ZeroRelay Cat (White Cat (Dark Mode)) — Eating</title>
+  <style><![CDATA[
+    .cat-part {
+      transform-box: fill-box;
+    }
+    
+    #cat-head-anim { transform-origin: 132px 124px; animation: eat-head 0.9s ease-in-out infinite; }
+    #cat-mouth-chew { transform-origin: 140px 100px; animation: eat-chew 0.45s ease-in-out infinite; }
+    #cat-tail { transform-origin: 73px 121px; animation: eat-tail 1.8s ease-in-out infinite; }
+    #fish-treat-anim { transform-origin: 184px 154px; animation: fish-nibble 0.9s ease-in-out infinite; }
+    @keyframes eat-head { 0%, 100% { transform: rotate(2deg) translateY(2px); } 50% { transform: rotate(-4deg) translateY(-2px); } }
+    @keyframes eat-chew { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(0.45); } }
+    @keyframes eat-tail { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(9deg); } }
+    @keyframes fish-nibble { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-5deg); } }
+    
+  ]]></style>
+  <g id="zerorelay-cat" class="zerorelay-cat">
+
+    <g id="cat-tail" class="cat-tail cat-part">
+      <path d="M 73 121 C 52 120, 42 103, 47 84 C 50 73, 57 68, 62 71" fill="none" stroke="#F4F4F7" stroke-width="11.5" stroke-linecap="round"/>
+    </g>
+    <g id="cat-rear-legs">
+      <g id="cat-leg-rear-far" class="cat-leg cat-part"><path d="M 73.5 132.0 L 74.3 160.5 C 72.7 165.0, 88.7 166.5, 89.0 161.8 L 86.5 132.0 Z" fill="#DDDDE5"/></g>
+      <g id="cat-leg-front-far" class="cat-leg cat-part"><path d="M 117.5 132.0 L 118.3 160.5 C 116.7 165.0, 132.7 166.5, 133.0 161.8 L 130.5 132.0 Z" fill="#DDDDE5"/></g>
+    </g>
+    <g id="cat-body-group">
+      
+    <g id="cat-body" class="cat-body cat-part">
+      <path d="M 69 124 C 69 109, 86 101, 110 101 C 130 101, 144 109, 144 125 C 144 139, 129 145, 107 145 C 83 145, 69 138, 69 124 Z" fill="#F4F4F7"/>
+      <ellipse cx="122" cy="127" rx="16" ry="12" fill="#E8E8EF" opacity="0.58"/>
+    </g>
+      <g id="cat-head-anim" class="cat-part">
+        
+    <g id="cat-head" class="cat-head cat-part" transform="translate(8, 32) rotate(24 134 90)">
+      <g id="cat-ears" class="cat-ears">
+        <g id="cat-ear-back" class="cat-part">
+          <path d="M 146 67 C 148 48, 159 42, 164 56 C 166 62, 165 69, 163 74 Z" fill="#DDDDE5"/>
+          <path d="M 150 65 C 151 54, 157 51, 160 59 C 161 63, 160 67, 159 70 Z" fill="#EDC4CC" opacity="0.78"/>
+        </g>
+        <g id="cat-ear-front" class="cat-part">
+          <path d="M 107 70 C 103 49, 114 42, 125 58 C 127 61, 128 65, 127 68 Z" fill="#F4F4F7"/>
+          <path d="M 111 66 C 109 55, 115 51, 122 60 C 123 62, 123 64, 122 66 Z" fill="#EDC4CC"/>
+        </g>
+      </g>
+      <path id="cat-head-shape" d="M 103 86 C 103 68, 117 61, 134 61 C 151 61, 165 69, 165 86 C 165 103, 152 112, 135 112 C 117 112, 103 103, 103 86 Z" fill="#F4F4F7"/>
+      <ellipse cx="137" cy="99" rx="14" ry="8.5" fill="#E8E8EF" opacity="0.65"/>
+        <g id="cat-eyes" class="cat-eyes">
+          <path d="M 120.5 89.5 Q 126.5 81.0 132.5 89.5" fill="none" stroke="#222630" stroke-width="3.2" stroke-linecap="round"/>
+          <path d="M 143.0 88.5 Q 148.5 80.5 154.0 88.5" fill="none" stroke="#222630" stroke-width="3.2" stroke-linecap="round"/>
+        </g>
+      <g id="cat-muzzle" class="cat-muzzle">
+        <path d="M 136.5 94.2 Q 140 92.8 143.5 94.2 Q 142.8 97.6 140 98.4 Q 137.2 97.6 136.5 94.2 Z" fill="#E08E9F"/>
+        <g id="cat-mouth" class="cat-mouth">
+        <path id="cat-mouth-chew" class="cat-mouth-chew" d="M 134.5 99.5 Q 140 104.5 145.5 99.5" fill="none" stroke="#8C8C99" stroke-width="2.3" stroke-linecap="round"/>
+        </g>
+      </g>
+      <g id="cat-whiskers" class="cat-whiskers" stroke="#B6B6C4" stroke-width="1.6" stroke-linecap="round" fill="none">
+        <path d="M 118 94.5 L 106 92.5"/>
+        <path d="M 118.5 98.5 L 107 100.2"/>
+        <path d="M 157 93.8 L 169 91.5"/>
+        <path d="M 157 97.8 L 168.5 99.4"/>
+      </g>
+    </g>
+      </g>
+    </g>
+    <g id="cat-front-legs">
+      <g id="cat-leg-rear-near" class="cat-leg cat-part"><path d="M 86.2 133.0 L 87.0 160.5 C 85.5 165.0, 102.0 166.5, 102.2 161.8 L 99.8 133.0 Z" fill="#F4F4F7"/></g>
+      <g id="cat-leg-front-near" class="cat-leg cat-part"><path d="M 105.2 133.0 L 106.0 160.5 C 104.5 165.0, 121.0 166.5, 121.2 161.8 L 118.8 133.0 Z" fill="#F4F4F7"/></g>
+    </g>
+    <g id="fish-treat-anim" class="cat-part">
+      <g id="fish-treat" transform="translate(154, 130) scale(0.84)">
+        <path d="M 54 24 L 72 11 C 74 10, 75 13, 74 17 L 70 24 L 74 31 C 75 35, 74 38, 72 37 Z" fill="#4C7D99"/>
+        <path d="M 32 14 C 37 5, 46 6, 49 15 Z" fill="#4C7D99"/>
+        <path d="M 34 34 C 37 41, 44 40, 46 33 Z" fill="#4C7D99"/>
+        <path d="M 10 24 C 12 12, 29 9, 44 13 C 52 15, 58 20, 58 24 C 58 28, 52 33, 44 35 C 29 39, 12 36, 10 24 Z" fill="#6FA2BE"/>
+        <path d="M 13 26 C 18 33, 35 35, 51 28 C 44 31, 25 32, 13 26 Z" fill="#A3CBE0" opacity="0.68"/>
+        <path d="M 27 17 C 31 22, 31 27, 27 31" fill="none" stroke="#4C7D99" stroke-width="2.0" stroke-linecap="round"/>
+        <circle cx="20" cy="22" r="2.6" fill="#1E1E24"/>
+        <circle cx="19.1" cy="21.1" r="0.9" fill="#FFFFFF"/>
+      </g>
+    </g>
+  </g>
+</svg>
