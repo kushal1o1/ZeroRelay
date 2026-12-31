@@ -3,6 +3,8 @@
 import { CreateRoomDialog } from "@/components/create-room-dialog";
 import { InviteToasts } from "@/components/lobby/invite-toasts";
 import { LobbyButton, LobbyDialog } from "@/components/lobby/lobby-dialog";
+import { CatControls } from "@/components/pet/cat-controls";
+import { InteractiveCat } from "@/components/pet/interactive-cat";
 import { ProfileDialog } from "@/components/profile-dialog";
 import { RoomProvider, useRoomContext } from "@/components/room-provider";
 import { RoomSwitcher } from "@/components/room-switcher";
@@ -50,7 +52,7 @@ function ChatHome() {
   return (
     <div className="flex h-screen flex-col">
       <header
-        className="z-20 flex items-center gap-3 border-b border-border px-4 py-2 backdrop-blur-md"
+        className="relative z-40 flex items-center gap-3 border-b border-border px-4 py-2 backdrop-blur-md"
         style={{ background: "var(--panel)" }}
       >
         <Link
@@ -85,6 +87,7 @@ function ChatHome() {
         {roomId === NEARBY_ROOM_ID && connected && <LobbyButton />}
 
         <ThemeToggle />
+        <CatControls />
 
         <button
           type="button"
@@ -146,6 +149,8 @@ export default function Page() {
   return (
     <RoomProvider>
       <ChatHome />
+      {/* Viewport-level companion; independent of the app layout, below dialogs. */}
+      <InteractiveCat />
     </RoomProvider>
   );
 }
